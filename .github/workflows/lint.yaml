@@ -59,11 +59,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # Pinned release binary: the selene-action repository no longer exists.
       - name: Install selene
-        uses: NTBBloodbath/selene-action@v1.0.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          args: --version
+        env:
+          SELENE_VERSION: 0.31.0
+        run: |
+          curl -fsSL -o selene.zip \
+            "https://github.com/Kampfkarren/selene/releases/download/${SELENE_VERSION}/selene-${SELENE_VERSION}-linux.zip"
+          unzip -q selene.zip -d "$RUNNER_TEMP/selene"
+          rm selene.zip
+          chmod +x "$RUNNER_TEMP/selene/selene"
+          echo "$RUNNER_TEMP/selene" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/selene/selene" --version
 
       - name: Run selene
         run: selene --display-style=quiet plugin
