@@ -60,7 +60,7 @@ Line height as a multiple of the font height, with a reset entry.
 
 ### `lantern.light.gpu()`
 
-The GPU adapters per backend. Needs `front_end = "WebGpu"`. The adapters in this screenshot are made up.
+The GPU adapters per backend. It needs `front_end = "WebGpu"`. The adapters in this screenshot are made up.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/gpu/light.png">
@@ -127,19 +127,20 @@ The native, retro or powerline tab bar.
 
 ### Requirements
 
-Requires **[WezTerm nightly with launcher-label colors (2025-05-11) or newer](https://github.com/wezterm/wezterm/commit/4a32feaa7eccda9b35a3cf5967946ce0fdd31486)**
+Lantern requires **[WezTerm nightly with launcher-label colors (2025-05-11) or newer](https://github.com/wezterm/wezterm/commit/4a32feaa7eccda9b35a3cf5967946ce0fdd31486)**
 and Git for all bundled themes and persistence.
 Stable [`20240127-113634-bbcac864`](https://wezterm.org/config/lua/keyassignment/InputSelector.html)
 supports choices without nightly-only fields, with persistence disabled.
 GPU selection needs [`front_end = "WebGpu"`](https://wezterm.org/config/lua/config/webgpu_preferred_adapter.html).
 
-Automatically loads [log.wz](https://github.com/sravioli/log.wz),
-[memo.wz](https://github.com/sravioli/memo.wz),
-[ribbon.wz](https://github.com/sravioli/ribbon.wz),
-[sigil.wz](https://github.com/sravioli/sigil.wz) (every glyph),
-[warp.wz](https://github.com/sravioli/warp.wz), and
-[warden.wz](https://github.com/sravioli/warden.wz) through remote plugin URLs.
-Dependency failure raises. Invalid options are logged and ignored. Install selected fonts yourself.
+Lantern automatically loads [warp.wz](https://github.com/sravioli/warp.wz)
+(which includes the logger and ribbon) and
+[memo.wz](https://github.com/sravioli/memo.wz) through remote plugin URLs. It
+loads [sigil.wz](https://github.com/sravioli/sigil.wz) (every glyph) and
+[warden.wz](https://github.com/sravioli/warden.wz) the first time it needs them.
+With `validate = false`, it never loads warden.wz.
+A dependency failure raises an error. Lantern logs and ignores invalid options.
+Install selected fonts yourself.
 Save state outside the config directory, in a writable location.
 
 ### Install and run
@@ -168,7 +169,7 @@ the final return. Append the binding to your existing keys.
 
 ### Add appearance controls
 
-Add bindings using `lantern.light.font_size()`, `window_opacity()`, or
+Add bindings with `lantern.light.font_size()`, `window_opacity()`, or
 the other [built-in actions](../docs/api.md#lanternlight). Each returns a native
 WezTerm key assignment. Creating it does not open the selector or scan flames.
 Selection changes the current window's overrides. The next `rekindle` applies
@@ -190,7 +191,7 @@ lantern.rekindle(config)
 
 Font reset clears the font, font rules and line height a font flame set, then
 applies only the default-font fields you supplied. Without `default_font`, the
-font-size and font resets fall back to your config file's values. Reset normally
+font-size and font resets use your config file's values. Reset normally
 clears the saved choice, but leaves other window overrides alone.
 
 ### Build a custom selector
@@ -234,12 +235,12 @@ lantern.add_wick("profiles", {
 ```
 
 Place `.lua` flame modules in that directory. It must be under
-`wezterm.config_dir`, so each file loads by name; files elsewhere are skipped
-with a warning.
+`wezterm.config_dir`, so each file loads by name. Lantern skips files elsewhere
+and logs a warning.
 Lantern scans it when the wick first initializes, not when the plugin loads.
 A string is a directory path. A string-array spec such as `{ "fonts" }` points
 beneath Lantern's bundled flames. Successful lists stay cached for the process.
-Empty scans are retried. List modules explicitly if you need to control when
+Lantern retries empty scans. List modules explicitly if you need to control when
 the available choices change.
 
 ## Configuration
@@ -295,7 +296,9 @@ to wicks you register afterward.
 
 #### Option validation
 
-Options are checked against a schema when you call setup. Invalid fields are logged and ignored, and the rest still apply. Unknown keys in fixed sections log a warning.
+When you call setup, Lantern checks the options against a schema. It logs and
+ignores invalid fields, and the rest still apply. Unknown keys in fixed sections
+log a warning.
 Set `validate = false` once your configuration is stable. Lantern then never
 downloads or loads warden, and uses the options exactly as written. Typos and
 wrong types then go unnoticed.
@@ -329,17 +332,17 @@ in effect when you register it.
 
 ### Behavior and precedence
 
-Each setup call merges fresh defaults with your options using Warp's deep
+Each setup call merges fresh defaults with your options through Warp's deep
 `"force"` merge. Maps merge and lists replace. Existing wicks keep their selector
 settings. Color and state helpers read the current settings when they run.
 
 State defaults to `%LOCALAPPDATA%\wezterm` (then `%APPDATA%\wezterm`) on Windows,
 or `$XDG_STATE_HOME/wezterm` (then `$HOME/.local/state/wezterm`) elsewhere.
-If those are unavailable, it falls back to `.`, never to `wezterm.config_dir`.
+If those are unavailable, it uses `.` instead, never `wezterm.config_dir`.
 Lantern creates the parent directory of `lantern.state.path()` on the first
-write. Each save rereads the file first, so picks made in another WezTerm
-process are kept. Prefer an explicit writable path outside the config directory
-to avoid reload loops.
+write. Each save rereads the file first, so it keeps the picks that another
+WezTerm process made. Prefer an explicit writable path outside the config
+directory to avoid reload loops.
 
 `rekindle` rereads disk and applies saved flames to the supplied config.
 Window overrides still take precedence over base config values. Restore skips
@@ -351,11 +354,11 @@ priority and name. A cycle produces a warning without stopping the whole restore
 Turning persistence off does not prevent restore or legacy migration. Omit
 `rekindle` if you do not want either.
 
-Lantern recognizes a reset by ID `"reset"` or label `"Reset"`, ignoring case.
-Legacy picker state can migrate when active state is empty. Module names
-starting `picker.assets.` become `lantern.flames.`. GPU records keep the adapter
-descriptor so restore does not need to enumerate again. Old vendor-only records
-enumerate once to upgrade. Reopen the GPU picker after changing hardware.
+Lantern recognizes a reset by ID `"reset"` or label `"Reset"`, and ignores case.
+Legacy picker state can migrate when active state is empty. Module names that
+start with `picker.assets.` become `lantern.flames.`. GPU records keep the
+adapter descriptor so restore does not need to enumerate again. Old vendor-only
+records enumerate once to upgrade. Reopen the GPU picker after changing hardware.
 
 ## API reference
 
@@ -381,7 +384,7 @@ Wick instance calls use `:`. An action result is a WezTerm key assignment.
 
 ### Selectors and helpers
 
-Immediate discovery can yield, so use `flame_dirs` when registering wicks
+Immediate discovery can yield, so use `flame_dirs` when you register wicks
 during config loading. Lantern logs flame-load failures during initialization
 and skips those flames, but `ignite` errors can propagate. Make sure custom
 callbacks are safe in the context where they run.
@@ -420,7 +423,8 @@ wick no longer offers the choice.
 
 Install the selected font. GPU choice depends on GUI enumeration and the
 active graphics backend. Creating a picker action alone does not enumerate.
-`best()` does enumerate, so avoid it during config loading if unnecessary.
+`best()` does enumerate, so avoid it during config loading if you do not
+need it.
 
 Update plugins with `wezterm.plugin.update_all()` from the debug overlay and
 reload. Report [issues](https://github.com/sravioli/lantern.wz/issues) with
@@ -454,7 +458,7 @@ local lantern = wezterm.plugin.require "https://github.com/sravioli/lantern.wz"
 
 The [published definitions](https://github.com/DrKJeff16/wezterm-types/blob/main/lua/wezterm/types/plugins/lantern.lua)
 cover the main API, but omit restore ordering, saved GPU descriptors,
-`color.set_tab_button`, and state reload helpers. Consult the
+`color.set_tab_button`, and state reload helpers. Read the
 [core](../plugin/lantern/core.lua), [config](../plugin/lantern/config.lua), and
 [state](../plugin/lantern/state.lua) annotations for this revision.
 
