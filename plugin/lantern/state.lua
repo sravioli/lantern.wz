@@ -47,7 +47,8 @@ local function normalize_entry(entry)
   local keys = { "label", "module", "wick", "adapter" }
   for i = 1, #keys do
     local key = keys[i]
-    local value = field(entry, key)
+    -- plain(): a GLOBAL proxy (e.g. the GPU adapter) is no config value.
+    local value = deps.memo.cache.plain(field(entry, key))
     if value ~= nil then
       normalized[key] = value
     end
@@ -178,10 +179,18 @@ local function ensure_loaded(opts)
     return store
   end
 
+  ensure_dir()
   local migrated = migrate_legacy_state(legacy_data)
   for wick_name, entry in pairs(migrated) do
     store:set(wick_name, entry)
   end
+  -- memo does not report a failed write: keep the legacy file until the new one exists.
+  local written = io.open(active_path(), "r")
+  if not written then
+    logger:warn("unable to write %s; legacy picker state kept", active_path())
+    return store
+  end
+  written:close()
   -- Empty the legacy store so a later clear() is not undone by re-importing
   -- it; the original file is kept as `.migrated`.
   local legacy_file = legacy_path()
@@ -210,8 +219,9 @@ function M.save(wick_name, entry)
   end
   ensure_dir()
 
+  -- Reload first: another WezTerm process may have saved since this one read.
   -- Replace, not merge: a field the new choice lacks must not survive.
-  ensure_loaded():set(wick_name, entry, { replace = true })
+  ensure_loaded({ reload = true }):set(wick_name, entry, { replace = true })
 end
 
 ---@param wick_name string
@@ -227,7 +237,7 @@ function M.clear(wick_name)
   end
   ensure_dir()
 
-  local store = ensure_loaded()
+  local store = ensure_loaded { reload = true }
   if wick_name then
     store:delete(wick_name)
   else

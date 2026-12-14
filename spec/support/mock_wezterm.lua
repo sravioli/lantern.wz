@@ -376,14 +376,17 @@ end
 
 function MockStore:load()
   self._slot.loaded = true
+  -- Like memo.state: a missing or empty file loads empty.
   local fh = io.open(self._path, "r")
   if not fh then
+    self._slot.data = {}
     return
   end
 
   local content = fh:read "*a"
   fh:close()
   if not content or content == "" then
+    self._slot.data = {}
     return
   end
 
