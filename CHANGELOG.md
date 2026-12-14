@@ -2,6 +2,26 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [2.0.1](https://github.com/sravioli/lantern.wz/compare/1ee8e6c7242ef2f234a50aff6078bf0da8786e7f..2.0.1) - 2026-12-14
+#### Bug Fixes
+- (**color**) keep image and gradient backgrounds when applying a scheme - ([eee06d4](https://github.com/sravioli/lantern.wz/commit/eee06d4484f1a72dcb863ea97595fef21427719f)) - sravioli
+- (**config**) return booleans from the default sort comparator - ([7945363](https://github.com/sravioli/lantern.wz/commit/79453631de1d922f937d5a7649f8323ec7e8e071)) - sravioli
+- (**fonts**) reset to the config file's font size and line height - ([4d93187](https://github.com/sravioli/lantern.wz/commit/4d93187b17c77862234ef80d252e1be1a2e7e056)) - sravioli
+- (**state**) reload before saving and keep legacy state until migrated - ([5ece06e](https://github.com/sravioli/lantern.wz/commit/5ece06e4a997e03ffb82d20005bd444ee6975d84)) - sravioli
+- clear stale choices and stop replaying resets - ([55ff4b1](https://github.com/sravioli/lantern.wz/commit/55ff4b1f7332ceef9418cba60d5f181215c34fa2)) - sravioli
+- skip flame dirs outside the config directory with a warning - ([4681535](https://github.com/sravioli/lantern.wz/commit/4681535deeb030c12da121e2696f142e8896beae)) - sravioli
+#### Documentation
+- (**readme**) remove two stale sentences - ([c0755c1](https://github.com/sravioli/lantern.wz/commit/c0755c14d4fb6a1fbf9370fc94ad5131d9095591)) - sravioli
+#### Tests
+- cover resets, backgrounds, stale choices and flame dirs - ([30f12ed](https://github.com/sravioli/lantern.wz/commit/30f12edfa61f3cdc2362d24ef59d315566aea0a7)) - sravioli
+#### Continuous Integration
+- pin release actions to commit SHAs - ([79c5eb0](https://github.com/sravioli/lantern.wz/commit/79c5eb0f9476362f6bd588a3e19626e8d80443b7)) - sravioli
+- install selene from its release binary - ([1ee8e6c](https://github.com/sravioli/lantern.wz/commit/1ee8e6c7242ef2f234a50aff6078bf0da8786e7f)) - sravioli
+#### Refactoring
+- remove unused format.description and core.plugin_flame_dir - ([c205185](https://github.com/sravioli/lantern.wz/commit/c20518591df745a7b06c459a26abba4b36c2ad2e)) - sravioli
+
+- - -
+
 ## [2.0.0](https://github.com/sravioli/lantern.wz/compare/3c71d791e2e892a7e071eaff8be4a156c78e2bfb..2.0.0) - 2026-11-22
 #### Features
 - ![BREAKING](https://img.shields.io/badge/BREAKING-red) take every glyph from sigil (#3) - ([aeff4c0](https://github.com/sravioli/lantern.wz/commit/aeff4c039cb2dff822c8137987f6dd75b4a15b16)) - [@sravioli](https://github.com/sravioli)
