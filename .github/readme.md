@@ -140,7 +140,7 @@ Automatically loads [log.wz](https://github.com/sravioli/log.wz),
 [warp.wz](https://github.com/sravioli/warp.wz), and
 [warden.wz](https://github.com/sravioli/warden.wz) through remote plugin URLs.
 Dependency failure raises. Invalid options are logged and ignored. Install selected fonts yourself.
-Save state outside the config directory in a writable file whose parent exists.
+Save state outside the config directory, in a writable location.
 
 ### Install and run
 
@@ -330,9 +330,8 @@ in effect when you register it.
 ### Behavior and precedence
 
 Each setup call merges fresh defaults with your options using Warp's deep
-`"force"` merge. Maps merge and lists replace. Lantern does not check unknown
-settings against a schema. Existing wicks keep their selector settings. Color and state
-helpers read the current settings when they run.
+`"force"` merge. Maps merge and lists replace. Existing wicks keep their selector
+settings. Color and state helpers read the current settings when they run.
 
 State defaults to `%LOCALAPPDATA%\wezterm` (then `%APPDATA%\wezterm`) on Windows,
 or `$XDG_STATE_HOME/wezterm` (then `$HOME/.local/state/wezterm`) elsewhere.
@@ -414,8 +413,8 @@ mosaic.setup {
 
 Register custom wicks before `rekindle`, check that the state parent directory
 exists, and check the debug overlay (**Ctrl+Shift+L**). Removed flame modules
-or changed choice IDs can make old records stale. Clear the affected wick's
-state instead of deleting unrelated saved choices.
+or changed choice IDs make old records stale. Restore clears a record when its
+wick no longer offers the choice.
 
 ### The font or GPU does not change
 
