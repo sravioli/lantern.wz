@@ -52,8 +52,10 @@ local function default_comp(sort_by)
   return function(a, b)
     local a_label = tostring(a.label or "")
     local b_label = tostring(b.label or "")
-    local a_is_reset = tostring(a.id):lower() == "reset" or a_label:lower():find("reset", 1, true)
-    local b_is_reset = tostring(b.id):lower() == "reset" or b_label:lower():find("reset", 1, true)
+    local a_is_reset = tostring(a.id):lower() == "reset"
+      or a_label:lower():find("reset", 1, true) ~= nil
+    local b_is_reset = tostring(b.id):lower() == "reset"
+      or b_label:lower():find("reset", 1, true) ~= nil
 
     if a_is_reset ~= b_is_reset then
       return a_is_reset
