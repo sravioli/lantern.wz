@@ -79,6 +79,9 @@ local function log(level, message, ...)
   end
 end
 
+---Module name for a flame file under `wezterm.config_dir` or the plugin dir;
+---nil elsewhere, since `require` cannot load it by name.
+---@return string|nil
 local function path_to_module(path)
   local normalized = warp_path.normalize(path):gsub("%.lua$", "")
   local config_dir = wezterm.config_dir and warp_path.normalize(wezterm.config_dir)
@@ -95,7 +98,7 @@ local function path_to_module(path)
     end
   end
 
-  return normalized:gsub("/", ".")
+  return nil
 end
 
 ---@param dir_segments string[]
@@ -238,7 +241,12 @@ local function discover_flame_specs(resolved)
   local discovered = {}
   for i = 1, #paths do
     if paths[i]:match "%.lua$" then
-      discovered[#discovered + 1] = path_to_module(paths[i])
+      local module = path_to_module(paths[i])
+      if module then
+        discovered[#discovered + 1] = module
+      else
+        log("warn", "skipped flame %s: flame dirs must be under wezterm.config_dir", paths[i])
+      end
     end
   end
 

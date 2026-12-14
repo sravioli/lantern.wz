@@ -233,7 +233,9 @@ lantern.add_wick("profiles", {
 })
 ```
 
-Place `.lua` flame modules that can be loaded by name in that directory.
+Place `.lua` flame modules in that directory. It must be under
+`wezterm.config_dir`, so each file loads by name; files elsewhere are skipped
+with a warning.
 Lantern scans it when the wick first initializes, not when the plugin loads.
 A string is a directory path. A string-array spec such as `{ "fonts" }` points
 beneath Lantern's bundled flames. Successful lists stay cached for the process.
@@ -335,12 +337,16 @@ helpers read the current settings when they run.
 State defaults to `%LOCALAPPDATA%\wezterm` (then `%APPDATA%\wezterm`) on Windows,
 or `$XDG_STATE_HOME/wezterm` (then `$HOME/.local/state/wezterm`) elsewhere.
 If those are unavailable, it falls back to `.`, never to `wezterm.config_dir`.
-Inspect `lantern.state.path()` and create its parent directory yourself.
-Memo's file writes do not create it. Prefer an explicit writable path outside
-the config directory to avoid reload loops.
+Lantern creates the parent directory of `lantern.state.path()` on the first
+write. Each save rereads the file first, so picks made in another WezTerm
+process are kept. Prefer an explicit writable path outside the config directory
+to avoid reload loops.
 
 `rekindle` rereads disk and applies saved flames to the supplied config.
-Window overrides still take precedence over base config values.
+Window overrides still take precedence over base config values. Restore skips
+reset records, so your base config values stay. A colorscheme sets its
+background color layer only when your background has no image or gradient
+layer.
 Lantern restores dependencies first, then orders unrelated entries by
 priority and name. A cycle produces a warning without stopping the whole restore.
 Turning persistence off does not prevent restore or legacy migration. Omit
