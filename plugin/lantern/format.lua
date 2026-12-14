@@ -1,6 +1,5 @@
 ---@module "lantern.format"
 
-local config = require "lantern.config"
 local deps = require "lantern.deps"
 local ribbon = deps.ribbon
 
@@ -11,14 +10,6 @@ local M = {}
 ---@return Ribbon
 function M.layout(name, atomic)
   return ribbon:new(name or "Lantern", atomic)
-end
-
----@param desc string
----@param fuzzy boolean
----@return string
-function M.description(desc, fuzzy)
-  local cfg = config.get()
-  return cfg.defaults.format_description(desc, fuzzy, cfg.defaults.icons)
 end
 
 return M

@@ -661,10 +661,4 @@ function M.flames_from_dirs(dirs)
   return flame_specs_from_dirs(dirs)
 end
 
----@param dir_segments string[]
----@return string|nil
-function M.plugin_flame_dir(dir_segments)
-  return plugin_flame_dir(dir_segments)
-end
-
 return M
