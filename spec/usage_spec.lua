@@ -431,4 +431,185 @@ describe("lantern usage scenarios", function()
 
     assert.is_nil(get_overrides().value)
   end)
+
+  describe("audit regressions", function()
+    local function write_json(path, data)
+      local fh = assert(io.open(path, "w"))
+      fh:write(wezterm.serde.json_encode(data))
+      fh:close()
+    end
+
+    local function file_exists(path)
+      local fh = io.open(path, "r")
+      if fh then
+        fh:close()
+      end
+      return fh ~= nil
+    end
+
+    it("resets size and line height to the config file's values by default", function()
+      set_builtin_flames("fonts", { "hack-nf.lua", "reset.lua" })
+      set_builtin_flames("font-sizes", { "font-sizes.lua" })
+      local lantern = require "lantern.api"
+      lantern.setup { persistence = { enabled = false } }
+
+      local window, get_overrides = new_window()
+      select_choice(open_selector(lantern.light.font(), window), window, "hack-nf")
+      assert.equal(1.3, get_overrides().line_height)
+      window.actions = {}
+      select_choice(open_selector(lantern.light.font(), window), window, "reset")
+      window.actions = {}
+      select_choice(open_selector(lantern.light.font_size(), window), window, "reset")
+
+      local overrides = get_overrides()
+      assert.is_nil(overrides.line_height)
+      assert.is_nil(overrides.font_size)
+    end)
+
+    it("keeps a choice another process saved after this one loaded", function()
+      local state_path = tmp_path "lantern-cross-process.json"
+      remove_file(state_path)
+      local lantern = require "lantern.api"
+      lantern.setup { persistence = { path = state_path, legacy_path = state_path .. ".legacy" } }
+
+      lantern.state.save("fonts", { id = "a", wick = "fonts" })
+      -- Another process rewrites the file with its own pick.
+      write_json(state_path, {
+        fonts = { id = "a", wick = "fonts" },
+        colorschemes = { id = "b", wick = "colorschemes" },
+      })
+      lantern.state.save("cursor-style", { id = "c", wick = "cursor-style" })
+
+      local all = lantern.state.reload()
+      assert.equal("b", all.colorschemes.id)
+      assert.equal("c", all["cursor-style"].id)
+      remove_file(state_path)
+    end)
+
+    it("orders reset labels with a consistent boolean comparator", function()
+      local comp = require("lantern.config").defaults().defaults.comp "id"
+      local a = { id = "reset", label = "Reset" }
+      local b = { id = "hard", label = "Hard reset" }
+      local c = { id = "soft", label = "Reset soft" }
+      for _, pair in ipairs { { a, b }, { b, c }, { a, c } } do
+        local x, y = comp(pair[1], pair[2]), comp(pair[2], pair[1])
+        assert.is_boolean(x)
+        assert.is_false(x and y)
+      end
+    end)
+
+    it("skips empty glow lists and labels choices without one", function()
+      local lantern = require "lantern.api"
+      lantern.setup { persistence = { enabled = false } }
+      lantern.add_wick("sparse", {
+        flames = {
+          {
+            glow = function()
+              return {}
+            end,
+            ignite = function() end,
+          },
+          {
+            glow = function()
+              return { id = "x" }
+            end,
+            ignite = function() end,
+          },
+        },
+      })
+
+      local window = new_window()
+      local choices = open_selector(lantern.light "sparse", window).args.choices
+      assert.equal(1, #choices)
+      assert.same({ id = "x", label = "x" }, choices[1])
+    end)
+
+    it("does not replay a persisted reset onto the base config", function()
+      local state_path = tmp_path "lantern-persist-reset.json"
+      remove_file(state_path)
+      set_builtin_flames("window-padding", { "window-padding.lua" })
+      local lantern = require "lantern.api"
+      lantern.setup {
+        persistence = {
+          path = state_path,
+          legacy_path = state_path .. ".legacy",
+          reset_behavior = "persist",
+        },
+      }
+
+      local window = new_window()
+      select_choice(open_selector(lantern.light.window_padding(), window), window, "reset")
+      assert.equal("reset", lantern.state.get("window-padding").id)
+
+      local padding = { left = 9 }
+      assert.equal(padding, lantern.rekindle({ window_padding = padding }).window_padding)
+      remove_file(state_path)
+    end)
+
+    it("keeps image background layers when applying a scheme", function()
+      local lantern = require "lantern.api"
+      local scheme = require("lantern.flames.colorschemes.kanagawa-wave").scheme
+      local image = { { source = { File = "wall.png" } } }
+
+      local cfg = { background = image }
+      lantern.color.apply_scheme(cfg, scheme, "kanagawa-wave")
+      assert.equal(image, cfg.background)
+
+      local overrides = {}
+      local window = new_window { background = image }
+      lantern.color.apply_scheme(overrides, scheme, "kanagawa-wave", window)
+      assert.is_nil(overrides.background)
+
+      lantern.color.apply_scheme(overrides, scheme, "kanagawa-wave", new_window())
+      assert.equal(scheme.background, overrides.background[1].source.Color)
+    end)
+
+    it("clears a saved choice its wick no longer offers", function()
+      local state_path = tmp_path "lantern-stale-choice.json"
+      write_json(state_path, {
+        colorschemes = {
+          id = "gone",
+          module = "lantern.flames.colorschemes.gone",
+          wick = "colorschemes",
+        },
+      })
+      set_builtin_flames("colorschemes", { "kanagawa-wave.lua" })
+      local lantern = require "lantern.api"
+      lantern.setup { persistence = { path = state_path, legacy_path = state_path .. ".legacy" } }
+
+      lantern.rekindle {}
+      assert.is_nil(lantern.state.reload().colorschemes)
+      remove_file(state_path)
+    end)
+
+    it("keeps the legacy file when the migrated state cannot be written", function()
+      local blocker = tmp_path "lantern-blocker"
+      local legacy = tmp_path "lantern-legacy-kept.json"
+      local function cleanup()
+        remove_file(blocker)
+        remove_file(legacy)
+        remove_file(legacy .. ".migrated")
+      end
+      cleanup()
+      finally(cleanup)
+      write_json(blocker, {})
+      write_json(legacy, { fonts = { id = "hack-nf", module = "picker.assets.fonts.hack-nf" } })
+      local lantern = require "lantern.api"
+      -- The parent is a file, so neither mkdir nor the write can succeed.
+      lantern.setup { persistence = { path = blocker .. "/state.json", legacy_path = legacy } }
+
+      lantern.state.reload()
+      assert.is_true(file_exists(legacy))
+      assert.is_false(file_exists(legacy .. ".migrated"))
+    end)
+
+    it("skips flame files outside the config and plugin directories", function()
+      local dir = "D:\\elsewhere\\flames"
+      wezterm._set_read_dir(dir, { "D:/elsewhere/flames/x.lua" })
+      local lantern = require "lantern.api"
+
+      assert.same({}, lantern.flames.from_dir(dir))
+      assert.matches("must be under", table.concat(wezterm._logs.warn, "\n"), 1, true)
+    end)
+  end)
 end)
