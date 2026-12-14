@@ -26,8 +26,10 @@ jobs:
           git config --global user.email github-actions@github.com;
           git config --global user.name github-actions;
 
+      # Third-party actions get a write token here, so they are pinned by commit.
+      # Dependabot moves the SHA and the version comment together.
       - name: SemVer release
-        uses: cocogitto/cocogitto-action@v4
+        uses: cocogitto/cocogitto-action@390bda87a19bf627e03ad075c67a11e9ddbb7547 # v4.0.0
         id: release
         with:
           command: check
@@ -44,7 +46,7 @@ jobs:
         run: echo "$TAG"
 
       - name: Upload github release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           body_path: GITHUB_CHANGELOG.md
           tag_name: ${{ github.ref_name }}
