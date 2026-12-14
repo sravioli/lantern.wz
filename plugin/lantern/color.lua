@@ -60,11 +60,30 @@ function M.set_tab_button(cfg, scheme, name)
   fallback_set_tab_button(cfg, scheme)
 end
 
----Apply a colorscheme to a WezTerm config override table.
+---True when no background layer is an image or gradient, so a scheme may
+---replace the background.
+---@param layers any
+---@return boolean
+local function only_color_layers(layers)
+  if type(layers) ~= "table" then
+    return true
+  end
+  for _, layer in ipairs(layers) do
+    local source = type(layer) == "table" and layer.source
+    if type(source) ~= "table" or source.Color == nil then
+      return false
+    end
+  end
+  return true
+end
+
+---Apply a colorscheme to a WezTerm config override table. The background
+---layer is set only when the current background has no image or gradient.
 ---@param cfg table
 ---@param scheme table
 ---@param name string
-function M.apply_scheme(cfg, scheme, name)
+---@param window? table Window whose effective background is checked when `cfg` has none.
+function M.apply_scheme(cfg, scheme, name, window)
   local opacity = config.get().color.opacity or 1
 
   cfg.color_scheme = name
@@ -74,14 +93,20 @@ function M.apply_scheme(cfg, scheme, name)
   cfg.char_select_fg_color = scheme.background
   cfg.command_palette_bg_color = scheme.brights[6]
   cfg.command_palette_fg_color = scheme.background
-  cfg.background = {
-    {
-      source = { Color = scheme.background },
-      width = "100%",
-      height = "100%",
-      opacity = opacity,
-    },
-  }
+  local current = cfg.background
+  if current == nil and window and window.effective_config then
+    current = window:effective_config().background
+  end
+  if only_color_layers(current) then
+    cfg.background = {
+      {
+        source = { Color = scheme.background },
+        width = "100%",
+        height = "100%",
+        opacity = opacity,
+      },
+    }
+  end
   M.set_tab_button(cfg, scheme, name)
 
   -- The fancy tab bar reads neither its titlebar nor its tab colors from the

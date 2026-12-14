@@ -314,16 +314,18 @@ Set the tab button style from a Lantern colorscheme.
 ### lantern.color.apply_scheme
 
 ```lua
-lantern.color.apply_scheme(cfg: table, scheme: table, name: string)
+lantern.color.apply_scheme(cfg: table, scheme: table, name: string, window?: table)
 ```
 
-Apply a colorscheme to a WezTerm config override table.
+Apply a colorscheme to a WezTerm config override table. The background
+layer is set only when the current background has no image or gradient.
 
 **Parameters:**
 
 - `cfg` (`table`)
 - `scheme` (`table`)
 - `name` (`string`)
+- `window` (`table`, optional): window whose effective background is checked when `cfg` has none.
 
 ### lantern.color.scheme
 

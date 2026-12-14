@@ -63,7 +63,7 @@ function M.glow()
 end
 
 function M.ignite(Config, callback_opts)
-  color.apply_scheme(Config, M.scheme, callback_opts.choice.id)
+  color.apply_scheme(Config, M.scheme, callback_opts.choice.id, callback_opts.window)
 end
 
 return M
