@@ -77,9 +77,8 @@ local defaults = {
     reset_behavior = "clear",
   },
 
-  default_font = {
-    font_size = 10,
-  },
+  -- Empty: a reset then drops the override, so the config file's font returns.
+  default_font = {},
 
   color = {
     opacity = 1,

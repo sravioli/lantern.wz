@@ -17,7 +17,8 @@ M.glow = function()
 end
 
 M.ignite = function(Config, opts)
-  Config.font_size = tonumber(opts.choice.id) or config.get().default_font.font_size or 10
+  -- Reset with no configured size drops the override: the config file's size returns.
+  Config.font_size = tonumber(opts.choice.id) or config.get().default_font.font_size
 end
 
 return M

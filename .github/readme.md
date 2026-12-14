@@ -188,7 +188,9 @@ lantern.setup {
 lantern.rekindle(config)
 ```
 
-Font reset restores only the default-font fields you supplied. It normally
+Font reset clears the font, font rules and line height a font flame set, then
+applies only the default-font fields you supplied. Without `default_font`, the
+font-size and font resets fall back to your config file's values. Reset normally
 clears the saved choice, but leaves other window overrides alone.
 
 ### Build a custom selector
@@ -267,7 +269,7 @@ to wicks you register afterward.
 | `persistence.path`            | `string?`                                                      | `nil`                                   | Compute `lantern-state.json` in the platform state directory when omitted.                                               |
 | `persistence.legacy_path`     | `string?`                                                      | `nil`                                   | Compute `picker-state.json` beside the default state location for migration.                                             |
 | `persistence.reset_behavior`  | `"clear"\|"persist"`                                           | `"clear"`                               | Clear saved reset choices, or retain them like other choices.                                                            |
-| `default_font.font_size`      | `number`                                                       | `10`                                    | Font reset size in points.                                                                                               |
+| `default_font.font_size`      | `number?`                                                      | `nil`                                   | Font reset size in points.                                                                                               |
 | `default_font.font`           | `table?`                                                       | `nil`                                   | Font reset family/style object.                                                                                          |
 | `default_font.font_rules`     | `table[]?`                                                     | `nil`                                   | Font rules copied on reset.                                                                                              |
 | `default_font.line_height`    | `number?`                                                      | `nil`                                   | Line-height multiplier copied on reset.                                                                                  |
