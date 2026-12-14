@@ -122,17 +122,19 @@ end
 local function normalize_choice(item)
   if type(item) == "table" then
     item.id = tostring(item.id)
-    if item.label ~= nil then
-      item.label = tostring(item.label)
-    end
+    -- InputSelector needs a label.
+    item.label = tostring(item.label or item.id)
     return item
   end
 
   return { id = tostring(item), label = tostring(item) }
 end
 
-local function is_array(item)
-  return type(item) == "table" and item[1] ~= nil
+---@param id any
+---@param label any
+---@return boolean
+local function is_reset(id, label)
+  return tostring(id):lower() == "reset" or tostring(label or ""):lower() == "reset"
 end
 
 ---@param value? string|string[]
@@ -346,7 +348,8 @@ function Wick:register(flame_spec)
     return
   end
 
-  local items = is_array(result) and result or { result }
+  -- A table without an id is a list of choices; an empty one adds nothing.
+  local items = (type(result) == "table" and result.id == nil) and result or { result }
   for i = 1, #items do
     local choice = normalize_choice(items[i])
     self._choices[choice.id] = {
@@ -377,6 +380,7 @@ function Wick:_initialize()
       self:register(flame_specs[i])
     end)
     if not ok then
+      self._register_failed = true
       log("error", "wick %s failed to register flame: %s", self._name, tostring(err))
     end
   end
@@ -386,24 +390,24 @@ end
 
 ---@param cfg table
 ---@param ctx Lantern.Context
+---@return boolean selected false when the wick has no such choice.
 function Wick:select(cfg, ctx)
   self:_initialize()
 
   local internal = self._choices[ctx.choice.id]
   if not internal then
     log("error", "%s is not defined for wick %s", ctx.choice.id, self._name)
-    return
+    return false
   end
 
   ctx.wick = self
   flame_ignite(internal.flame, cfg, ctx)
 
   if self.persist then
-    local id_lower = tostring(ctx.choice.id):lower()
-    local label_lower = tostring(ctx.choice.label or ""):lower()
-    local is_reset = id_lower == "reset" or label_lower == "reset"
-
-    if is_reset and config.get().persistence.reset_behavior == "clear" then
+    if
+      is_reset(ctx.choice.id, ctx.choice.label)
+      and config.get().persistence.reset_behavior == "clear"
+    then
       state.clear(self._name)
     else
       state.save(self._name, {
@@ -414,6 +418,7 @@ function Wick:select(cfg, ctx)
       })
     end
   end
+  return true
 end
 
 ---@return table
@@ -585,7 +590,9 @@ function M.rekindle(cfg)
   local entries = state.reload()
 
   local function rekindle_entry(wick_name, entry)
-    if type(entry) == "table" and entry.id then
+    -- A reset means "use the base config": replaying it would erase the
+    -- user's own values (persist mode keeps such records).
+    if type(entry) == "table" and entry.id and not is_reset(entry.id, entry.label) then
       local ok = false
       local module_err = nil
 
@@ -607,7 +614,13 @@ function M.rekindle(cfg)
       if not ok then
         local wick = M.get_wick(entry.wick or wick_name)
         if wick then
-          wick:select(restored, { choice = { id = entry.id, label = entry.label } })
+          local selected =
+            wick:select(restored, { choice = { id = entry.id, label = entry.label } })
+          -- Not offered any more: clear it, or every config load rescans the wick.
+          if not selected and not wick._register_failed then
+            log("warn", "clearing stale wick %s; choice %s no longer exists", wick_name, entry.id)
+            state.clear(wick_name)
+          end
         elseif entry.module then
           log(
             "warn",

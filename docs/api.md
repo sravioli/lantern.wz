@@ -511,13 +511,17 @@ Lantern.Wick:register(flame_spec: string|table|Lantern.Flame)
 ### Lantern.Wick:select
 
 ```lua
-Lantern.Wick:select(cfg: table, ctx: Lantern.Context)
+Lantern.Wick:select(cfg: table, ctx: Lantern.Context) -> selected: boolean
 ```
 
 **Parameters:**
 
 - `cfg` (`table`)
 - `ctx` (`Lantern.Context`)
+
+_Returns:_
+
+- `selected` (`boolean`): false when the wick has no such choice.
 
 ### Lantern.Wick:light
 
